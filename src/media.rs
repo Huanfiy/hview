@@ -250,10 +250,16 @@ fn is_animation(p: &Path, kind: &str) -> bool {
     }
 }
 
-pub fn hfile_thumb(p: &Path) -> Option<Pixels> {
-    read_thumb(p).map(|(pixels, _)| pixels)
+// hfile uses a fixed 320px hash seed. Larger grid cells add a size suffix
+// in 320px steps; never enumerate the user's entire thumbnail directory.
+const THUMB_STEP: u32 = 320;
+const MAX_TIER: u32 = 12; // 3840px, including a full-width 4K grid
+
+pub fn hfile_thumb(p: &Path, bounds: Bounds) -> Option<Pixels> {
+    let edge = bounds.0.max(bounds.1).max(1) as u32;
+    read_thumb(p, Some(edge)).map(|(pixels, _)| pixels)
 }
-fn read_thumb(p: &Path) -> Option<(Pixels, u32)> {
+fn read_thumb(p: &Path, edge: Option<u32>) -> Option<(Pixels, u32)> {
     use std::os::unix::fs::MetadataExt;
     let dir = std::env::var_os("HFILE_HOME")
         .map(PathBuf::from)
@@ -264,12 +270,34 @@ fn read_thumb(p: &Path) -> Option<(Pixels, u32)> {
         .update(&m.len().to_le_bytes())
         .update(&m.mtime().to_le_bytes())
         .update(&(m.mtime_nsec() as u32).to_le_bytes())
-        .update(&320u32.to_le_bytes());
-    let name = format!("{}.hth", &key.finalize().to_hex()[..24]);
-    let b = fs::read(dir.join("cache/thumb").join(name)).ok()?;
-    decode_thumb(&b)
+        .update(&THUMB_STEP.to_le_bytes());
+    let hash = key.finalize().to_hex();
+    cached_thumb(&dir.join("cache/thumb"), &hash[..24], edge)
 }
-fn decode_thumb(b: &[u8]) -> Option<(Pixels, u32)> {
+
+fn cached_thumb(root: &Path, key: &str, edge: Option<u32>) -> Option<(Pixels, u32)> {
+    // Prefer a fit-sized placeholder, then smaller tiers before oversized ones.
+    // Filmstrip entries stay small: its cache can hold 64 textures at once.
+    let limit = if edge.is_some() { MAX_TIER } else { 1 };
+    let target = edge
+        .unwrap_or(THUMB_STEP)
+        .div_ceil(THUMB_STEP)
+        .clamp(1, limit);
+    (1..=target)
+        .rev()
+        .chain(target + 1..=limit)
+        .find_map(|tier| {
+            let max_edge = tier * THUMB_STEP;
+            let name = if tier == 1 {
+                format!("{key}.hth")
+            } else {
+                format!("{key}-{max_edge}.hth")
+            };
+            let b = fs::read(root.join(name)).ok()?;
+            decode_thumb(&b, max_edge)
+        })
+}
+fn decode_thumb(b: &[u8], max_edge: u32) -> Option<(Pixels, u32)> {
     if b.get(..4)? != b"HTH1" {
         return None;
     }
@@ -279,8 +307,8 @@ fn decode_thumb(b: &[u8]) -> Option<(Pixels, u32)> {
     let h = u16::from_le_bytes([b[6], b[7]]) as u32;
     let duration = u32::from_le_bytes(b[8..12].try_into().ok()?);
     if (hdr.width, hdr.height) != (w, h)
-        || w > 320
-        || h > 320
+        || u32::from(w) > max_edge
+        || u32::from(h) > max_edge
         || hdr.channels != qoi::Channels::Rgba
     {
         return None;
@@ -326,7 +354,7 @@ pub fn poster(p: &Path, edge: u32, seconds: f64) -> Option<Pixels> {
     Some(Pixels::rgba(img.width(), img.height(), img.into_raw()))
 }
 pub fn thumbnail(p: &Path) -> Option<(Pixels, u32)> {
-    if let Some(hit) = read_thumb(p) {
+    if let Some(hit) = read_thumb(p, None) {
         return Some(hit);
     }
     if video(p) {
@@ -363,11 +391,37 @@ mod tests {
     fn thumbnail_header_and_duration() {
         let mut b = b"HTH1\x02\x00\x01\x00\xd2\x04\x00\x00".to_vec();
         b.extend(qoi::encode_to_vec([0, 0, 255, 255, 0, 0, 0, 0], 2, 1).unwrap());
-        let (img, time) = decode_thumb(&b).unwrap();
+        let (img, time) = decode_thumb(&b, THUMB_STEP).unwrap();
         assert_eq!((img.w, img.h, time), (2, 1, 1234));
         b[4] = 3;
-        assert!(decode_thumb(&b).is_none());
-        assert!(decode_thumb(&b[..9]).is_none());
+        assert!(decode_thumb(&b, THUMB_STEP).is_none());
+        assert!(decode_thumb(&b[..9], THUMB_STEP).is_none());
+    }
+    #[test]
+    fn grid_cache_tiers_and_fallback() {
+        let dir = std::env::temp_dir().join(format!("hview-thumb-{}", glib::uuid_string_random()));
+        fs::create_dir(&dir).unwrap();
+        let write = |name: &str, w: u16| {
+            let mut b = b"HTH1".to_vec();
+            b.extend(w.to_le_bytes());
+            b.extend([1, 0, 0, 0, 0, 0]);
+            b.extend(qoi::encode_to_vec(vec![0; w as usize * 4], w.into(), 1).unwrap());
+            fs::write(dir.join(name), b).unwrap();
+        };
+        let width = |target| cached_thumb(&dir, "k", target).map(|(pic, _)| pic.w);
+        write("k-3840.hth", 3840);
+        assert_eq!(width(Some(1000)), Some(3840));
+        assert_eq!(width(None), None);
+        write("k.hth", 320);
+        write("k-640.hth", 640);
+        write("k-1280.hth", 1280);
+        assert_eq!(width(None), Some(320));
+        assert_eq!(width(Some(600)), Some(640));
+        assert_eq!(width(Some(1200)), Some(1280));
+        fs::write(dir.join("k-1280.hth"), b"corrupt").unwrap();
+        write("k-640.hth", 641);
+        assert_eq!(width(Some(1200)), Some(320));
+        fs::remove_dir_all(dir).unwrap();
     }
     #[test]
     fn directory_order_and_filter() {

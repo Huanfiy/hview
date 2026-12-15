@@ -106,8 +106,9 @@ impl Viewer {
         self.updating.set(false);
         self.video_buttons(false);
         let path = p.clone();
+        let bounds = self.bounds();
         self.worker(
-            move || media::hfile_thumb(&path),
+            move || media::hfile_thumb(&path, bounds),
             move |v, res| {
                 if v.generation() != id {
                     return;

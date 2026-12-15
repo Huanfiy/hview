@@ -50,6 +50,42 @@ impl Default for Config {
     }
 }
 
+type DecodeTask = gio::JoinHandle<Option<Result<Pixels, String>>>;
+
+fn decode_task(
+    path: PathBuf,
+    bounds: Bounds,
+    current: impl FnOnce() -> bool + Send + 'static,
+) -> DecodeTask {
+    gio::spawn_blocking(move || {
+        // Include the first image in the foreground limit when navigating rapidly.
+        static FOREGROUND: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _guard = FOREGROUND.lock().unwrap();
+        current().then(|| media::decode(&path, bounds))
+    })
+}
+
+pub struct Startup {
+    cfg: Config,
+    first: Option<(PathBuf, DecodeTask)>,
+}
+
+impl Startup {
+    pub fn prepare(path: Option<PathBuf>) -> Self {
+        let cfg: Config = fs::read_to_string(home().join("config.toml"))
+            .ok()
+            .and_then(|s| toml::from_str(&s).ok())
+            .unwrap_or_default();
+        let first = path
+            .filter(|p| media::supported(p) && !media::video(p) && p.is_file())
+            .map(|p| {
+                let task = decode_task(p.clone(), (cfg.width, cfg.height), || true);
+                (p, task)
+            });
+        Self { cfg, first }
+    }
+}
+
 struct Frame {
     texture: gdk::Texture,
     original: Bounds,
@@ -132,6 +168,7 @@ pub struct Viewer {
     ui: Ui,
     help: std::cell::OnceCell<help::Help>,
     cfg: RefCell<Config>,
+    first: Cell<Option<(PathBuf, DecodeTask)>>,
     list: RefCell<Vec<PathBuf>>,
     index: Cell<usize>,
     direction: Cell<isize>,
@@ -160,11 +197,8 @@ pub struct Viewer {
 }
 
 impl Viewer {
-    pub fn new(app: &gtk::Application) -> Rc<Self> {
-        let cfg: Config = fs::read_to_string(home().join("config.toml"))
-            .ok()
-            .and_then(|s| toml::from_str(&s).ok())
-            .unwrap_or_default();
+    pub fn new(app: &gtk::Application, startup: Option<Startup>) -> Rc<Self> {
+        let Startup { cfg, first } = startup.unwrap_or_else(|| Startup::prepare(None));
         let w = gtk::ApplicationWindow::builder()
             .application(app)
             .title("hview")
@@ -188,6 +222,7 @@ impl Viewer {
             help: Default::default(),
             ui,
             cfg: RefCell::new(cfg),
+            first: Cell::new(first),
             list: Default::default(),
             index: Cell::new(0),
             direction: Cell::new(1),
@@ -251,8 +286,14 @@ impl Viewer {
         job: impl FnOnce() -> T + Send + 'static,
         then: impl FnOnce(Rc<Self>, T) + 'static,
     ) {
+        self.on_ready(gio::spawn_blocking(job), then);
+    }
+    fn on_ready<T: Send + 'static>(
+        self: &Rc<Self>,
+        task: gio::JoinHandle<T>,
+        then: impl FnOnce(Rc<Self>, T) + 'static,
+    ) {
         let weak = Rc::downgrade(self);
-        let task = gio::spawn_blocking(job);
         glib::spawn_future_local(async move {
             let result = task.await;
             if let (Ok(value), Some(v)) = (result, weak.upgrade()) {
@@ -430,82 +471,86 @@ impl Viewer {
             self.upgrade_detail();
             return;
         }
-        let path = p.clone();
-        self.worker(
-            move || media::hfile_thumb(&path),
-            move |v, thumb| {
-                if v.generation() == id && v.frame.borrow().is_none() {
-                    if let Some(pic) = thumb {
-                        let k =
-                            (bounds.0 as f64 / pic.w as f64).min(bounds.1 as f64 / pic.h as f64);
-                        v.ui.canvas.source(
-                            Some(pic.texture().upcast()),
-                            (pic.w as f64 * k) as i32,
-                            (pic.h as f64 * k) as i32,
-                        );
-                        v.trace("placeholder");
-                    }
-                }
-            },
-        );
-        self.load(p, bounds, false);
+        self.load(p.clone(), bounds, false);
+        // Let the fit task run first. If it was already ready at startup,
+        // don't read and decompress a second, possibly 4K, thumbnail.
+        let weak = Rc::downgrade(self);
+        glib::spawn_future_local(async move {
+            let pending = || {
+                weak.upgrade()
+                    .filter(|v| v.generation() == id && v.frame.borrow().is_none())
+            };
+            if pending().is_none() {
+                return;
+            }
+            let Ok(Some(pic)) = gio::spawn_blocking(move || media::hfile_thumb(&p, bounds)).await
+            else {
+                return;
+            };
+            if let Some(v) = pending() {
+                let k = (bounds.0 as f64 / pic.w as f64).min(bounds.1 as f64 / pic.h as f64);
+                v.ui.canvas.source(
+                    Some(pic.texture().upcast()),
+                    (pic.w as f64 * k) as i32,
+                    (pic.h as f64 * k) as i32,
+                );
+                v.trace("placeholder");
+            }
+        });
     }
     fn load(self: &Rc<Self>, p: PathBuf, b: Bounds, detail: bool) {
         let id = self.generation();
         let gate = self.epoch.clone();
-        let path = p.clone();
         let q = self.quality.get();
         let started = Instant::now();
-        self.worker(
-            move || {
-                // A held arrow key must not fan out into dozens of full-size decodes.
-                static FOREGROUND: std::sync::Mutex<()> = std::sync::Mutex::new(());
-                let _guard = FOREGROUND.lock().unwrap();
-                if gate.load(Ordering::Relaxed) == id {
-                    Some(media::decode(&path, b))
-                } else {
-                    None
-                }
-            },
-            move |v, res| {
-                if v.generation() != id || (detail && q != v.quality.get()) {
-                    return;
-                }
-                match res {
-                    Some(Ok(pixels)) => {
-                        let f = Rc::new(Frame::from(pixels));
-                        if !detail {
-                            v.remember(p.clone(), b, f.clone());
-                        }
-                        v.apply(f.clone());
-                        if !detail {
-                            v.trace("decoded");
-                        } else if std::env::var_os("HVIEW_TRACE").is_some() {
-                            eprintln!(
-                                "hview detail {:.2}ms",
-                                started.elapsed().as_secs_f64() * 1e3
-                            );
-                        }
-                        if !detail {
-                            if f.animated {
-                                v.animate(p);
-                            }
-                            v.prefetch();
-                            v.upgrade_detail();
-                        }
+        let first = self.first.take().filter(|(path, _)| !detail && path == &p);
+        let (task, decoded_bounds, label) = if let Some((_, task)) = first {
+            // The display scale isn't known at registration. Cache the actual
+            // request size; upgrade_detail will refine it for HiDPI if needed.
+            let cfg = self.cfg.borrow();
+            (task, (cfg.width, cfg.height), "startup-decoded")
+        } else {
+            let task = decode_task(p.clone(), b, move || gate.load(Ordering::Relaxed) == id);
+            (task, b, "decoded")
+        };
+        self.on_ready(task, move |v, res| {
+            if v.generation() != id || (detail && q != v.quality.get()) {
+                return;
+            }
+            match res {
+                Some(Ok(pixels)) => {
+                    let f = Rc::new(Frame::from(pixels));
+                    if !detail {
+                        v.remember(p.clone(), decoded_bounds, f.clone());
                     }
-                    Some(Err(e)) => {
-                        if detail {
-                            v.ui.note("无法加载更高分辨率");
-                        } else {
-                            v.ui.canvas.source(None, 1, 1);
-                            v.ui.message.set_label(&format!("无法显示图片\n{e}"));
-                        }
+                    v.apply(f.clone());
+                    if !detail {
+                        v.trace(label);
+                    } else if std::env::var_os("HVIEW_TRACE").is_some() {
+                        eprintln!(
+                            "hview detail {:.2}ms",
+                            started.elapsed().as_secs_f64() * 1e3
+                        );
                     }
-                    None => (),
+                    if !detail {
+                        if f.animated {
+                            v.animate(p);
+                        }
+                        v.prefetch();
+                        v.upgrade_detail();
+                    }
                 }
-            },
-        );
+                Some(Err(e)) => {
+                    if detail {
+                        v.ui.note("无法加载更高分辨率");
+                    } else {
+                        v.ui.canvas.source(None, 1, 1);
+                        v.ui.message.set_label(&format!("无法显示图片\n{e}"));
+                    }
+                }
+                None => (),
+            }
+        });
     }
     fn apply(&self, f: Rc<Frame>) {
         self.ui

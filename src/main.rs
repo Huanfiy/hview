@@ -30,6 +30,18 @@ fn runtime() {
             env::set_var(var, path);
         }
     }
+    // GTK 4.14's GL renderer has a cheaper first paint on X11. Respect an
+    // explicit backend/renderer and don't leak the override to other apps.
+    if gtk::minor_version() == 14
+        && env::var("GDK_BACKEND")
+            .or_else(|_| env::var("XDG_SESSION_TYPE"))
+            .as_deref()
+            == Ok("x11")
+        && env::var_os("GSK_RENDERER").is_none()
+    {
+        original.push(("GSK_RENDERER", None));
+        env::set_var("GSK_RENDERER", "gl");
+    }
     let _ = ENV.set(original);
 }
 
@@ -66,6 +78,18 @@ fn main() -> glib::ExitCode {
         .application_id("com.huanfly.hview")
         .flags(flags)
         .build();
+    // Registration distinguishes the primary process from a forwarding client
+    // before GtkApplication's startup handler initializes the display.
+    let startup = Rc::new(std::cell::Cell::new(None));
+    if args.len() == 2 {
+        let file = gio::File::for_uri(&args[1]);
+        let pending = startup.clone();
+        app.connect_is_registered_notify(move |app| {
+            if app.is_registered() && !app.is_remote() {
+                pending.set(Some(viewer::Startup::prepare(file.path())));
+            }
+        });
+    }
     app.connect_startup(|_| {
         let css = gtk::CssProvider::new();
         css.load_from_string(include_str!("../assets/style.css"));
@@ -79,7 +103,7 @@ fn main() -> glib::ExitCode {
     let show = move |app: &gtk::Application, files: Vec<PathBuf>| {
         let existing = current.borrow().upgrade();
         let viewer = existing.unwrap_or_else(|| {
-            let v = Viewer::new(app);
+            let v = Viewer::new(app, startup.take());
             current.replace(Rc::downgrade(&v));
             v
         });
