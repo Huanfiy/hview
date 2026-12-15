@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="glass" x2=".8" y2="1">
+      <stop stop-color="#fbfdff"/><stop offset="1" stop-color="#cee5ff"/>
+    </linearGradient>
+    <linearGradient id="sky" x2=".25" y2="1">
+      <stop stop-color="#2354d9"/><stop offset=".72" stop-color="#65bcff"/><stop offset="1" stop-color="#b5ebff"/>
+    </linearGradient>
+    <linearGradient id="ridge" x2="1" y2=".6">
+      <stop stop-color="#438bfc"/><stop offset="1" stop-color="#1949c9"/>
+    </linearGradient>
+    <clipPath id="frame"><rect x="22" y="29" width="84" height="70" rx="15"/></clipPath>
+  </defs>
+  <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#glass)" stroke="#bfdbfe" stroke-width="2"/>
+  <g clip-path="url(#frame)">
+    <path fill="url(#sky)" d="M22 29h84v70H22z"/>
+    <circle cx="80" cy="49" r="10" fill="#fff4c1"/>
+    <path fill="#cdedff" d="M20 79l21-23q5-6 11 0l29 29v17H20z"/>
+    <path fill="url(#ridge)" d="M20 89l21-18q5-5 11 0l12 10 23-20q6-5 12 1l14 14v26H20z"/>
+  </g>
+  <rect x="22" y="29" width="84" height="70" rx="15" fill="none" stroke="white" stroke-width="2.5"/>
+  <circle cx="92" cy="89" r="18" fill="#163fae" stroke="white" stroke-width="3"/>
+  <path fill="white" d="M87 81.5q0-2 2-1l12 7.5q1.5 1 0 2l-12 7.5q-2 1-2-1z"/>
+</svg>

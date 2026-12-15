@@ -1,0 +1,65 @@
+window.hview, window.hview.background, window.hview.background:backdrop { background: transparent; border-radius: 14px; }
+window.hview .stage { color: #f4f6fa; border-radius: 14px; }
+window.hview.maximized, window.hview.fullscreen, window.hview.maximized .stage, window.hview.fullscreen .stage { border-radius: 0; box-shadow: none; }
+window.hview, window.hview.csd, window.hview.solid-csd { border: 0; padding: 0; outline: 0; box-shadow: none; }
+window.hview.csd { box-shadow: 0 6px 22px rgba(0,0,0,0.24); }
+window.hview.light .stage { color: #222730; }
+.stage .opacity-row { margin: 7px 12px 0; }
+.stage .opacity-value { font-feature-settings: 'tnum'; font-size: 12px; }
+.stage .whole { margin: 2px 12px 8px; }
+.stage .section-title { font-weight: bold; font-size: 13px; }
+.stage .param-value { font-feature-settings: 'tnum'; }
+.stage .param-key { opacity: 0.72; font-size: 12px; }
+.stage .details button { font-size: 12px; min-height: 26px; padding: 0 7px; background: alpha(currentColor,0.09); }
+.stage .details button:hover { background: alpha(currentColor,0.2); }
+.stage .details .prompt { font-size: 12px; }
+.stage .raw-metadata { border-top: 1px solid alpha(currentColor,0.13); margin-top: 3px; padding-top: 9px; font-size: 12px; }
+.stage .raw-metadata title { min-height: 24px; }
+.stage .raw-metadata arrow { margin-right: 6px; }
+.stage .details separator { margin: 3px 0; }
+window.hview > headerbar, window.hview > .titlebar { min-height: 0; padding: 0; margin: 0; border: 0; box-shadow: none; }
+.stage .glass { color: #f3f5fa; background: rgba(29,32,38,0.89); border: 1px solid rgba(255,255,255,0.14); border-radius: 18px; box-shadow: 0 3px 12px rgba(0,0,0,0.18); padding: 5px; }
+.light .stage .glass { background: rgba(250,252,255,0.91); color: #202531; border-color: rgba(100,115,135,0.19); box-shadow: 0 3px 12px rgba(30,40,58,0.14); }
+.stage button { min-width: 32px; min-height: 32px; border-radius: 12px; border: none; padding: 0; background: none; color: inherit; outline: none; box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; font-size: 12px; font-weight: 600; }
+.stage button:hover { background: alpha(currentColor,0.13); }
+.stage button:active, .stage button.on { background: rgba(68,147,246,0.27); color: #76b5ff; }
+.light .stage button.on { color: #1263bb; }
+.stage button.close:hover { color: white; background: #db5555; }
+.stage separator { margin: 7px 4px; background: alpha(currentColor,0.16); }
+.stage .hview-header { padding: 14px 16px; }
+.stage .caption { min-height: 32px; padding: 5px 15px; }
+.stage .name { font-size: 13px; font-weight: 600; }
+.stage .muted { opacity: 0.64; margin-left: 9px; font-size: 12px; font-feature-settings: 'tnum'; }
+.stage .hview-bottom { margin: 0 0 20px 0; }
+.stage .bar { border-radius: 22px; padding: 6px 9px; }
+.stage .bar button { min-width: 34px; min-height: 34px; }
+.stage button.value { min-width: 56px; font-feature-settings: 'tnum'; }
+.stage button.edge { margin: 14px; min-height: 42px; min-width: 32px; border-radius: 18px; }
+.stage .details { margin: 72px 16px 78px 0; padding: 16px 18px; font-size: 13px; }
+.stage .message { font-size: 15px; opacity: 0.74; }
+.stage .help-shade { background: rgba(5,9,17,0.50); }
+.stage .help-sheet { background: #202329; color: #f5f7fc; border-radius: 20px; border: 1px solid rgba(255,255,255,0.15); box-shadow: 0 12px 36px rgba(0,0,0,0.3); font-size: 13px; }
+.light .stage .help-sheet { background: #fafbfe; color: #1f2939; border-color: rgba(34,50,75,0.16); }
+.stage .help-heading { font-size: 16px; font-weight: 700; padding: 13px 16px 12px 24px; border-bottom: 1px solid alpha(currentColor,0.11); }
+.stage .help-hint { font-size: 12px; font-weight: normal; opacity: 0.65; }
+.stage .help-columns { padding: 17px 26px 23px; }
+.stage .help-section { color: #88bfff; font-size: 14px; font-weight: 700; margin-bottom: 3px; }
+.light .stage .help-section { color: #2566b5; }
+.stage .keycap { font-size: 12px; font-weight: 600; padding: 2px 7px; min-width: 11px; min-height: 17px; background: alpha(currentColor,0.075); border: 1px solid alpha(currentColor,0.13); border-radius: 6px; }
+.stage .toast { margin-top: 82px; padding: 8px 16px; border-radius: 15px; }
+.stage .time { font-size: 12px; margin: 0 6px; font-feature-settings: 'tnum'; }
+.stage scale { padding: 8px; }
+.stage scale trough, .stage scale highlight { border: none; min-width: 0; min-height: 4px; padding: 0; box-shadow: none; background: alpha(currentColor,0.25); }
+.stage scale highlight { background: #66aaff; margin: 0; }
+popover.hview-menu > contents { background: #20242a; color: #f4f6fa; border: 1px solid #464a50; border-radius: 14px; padding: 0; }
+.light popover.hview-menu > contents { background: #fbfcff; color: #222730; border-color: #d5dae1; }
+.stage .menu { padding: 6px; }
+.stage .menu button { padding: 0 12px; }
+.stage .menu button label { font-size: 13px; font-weight: 400; }
+.stage scale slider { min-width: 12px; min-height: 12px; margin: -5px; background: #f9fbff; border: 1px solid #659ee1; }
+.stage .film { padding: 6px; border-radius: 16px; }
+.stage button.tile { border: 2px solid transparent; border-radius: 10px; padding: 2px; background: rgba(0,0,0,0.2); }
+.stage button.tile:hover { border-color: alpha(currentColor,0.52); }
+.stage button.tile.on { border-color: #6aafff; }
+.stage .badge { background: rgba(0,0,0,0.76); color: white; padding: 2px 4px; border-radius: 5px; font-size: 10px; }
+.stage .peek { margin-bottom: 78px; border-radius: 8px; background: #15171b; border: 1px solid #777; }

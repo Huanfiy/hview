@@ -1,0 +1,7 @@
+/target/
+
+# Local development notes, settings and test data
+/PLAN.md
+/.hview/
+/.env
+/.env.*
