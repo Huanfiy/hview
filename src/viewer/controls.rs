@@ -220,12 +220,17 @@ impl Viewer {
         });
         self.watcher.replace(Some(monitor));
     }
-    pub(super) fn reveal(self: &Rc<Self>) {
+    // Only edge arrows and the fullscreen cursor use an inactivity timeout.
+    // The top and bottom controls follow their own hover zones, never this timer.
+    fn pointer_activity(self: &Rc<Self>) {
+        self.ui.canvas.set_cursor_from_name(None);
+        if !self.ui.left.is_visible()
+            && !self.ui.right.is_visible()
+            && !self.window.upgrade().is_some_and(|w| w.is_fullscreen())
+        {
+            return;
+        }
         self.last_motion.set(Instant::now());
-        let ui = &self.ui;
-        ui.header.set_visible(true);
-        ui.bar.set_visible(!self.list.borrow().is_empty());
-        ui.canvas.set_cursor_from_name(None);
         if self.fading.replace(true) {
             return;
         }
@@ -239,17 +244,10 @@ impl Viewer {
             }
             v.fading.set(false);
             let u = &v.ui;
-            if !v.list.borrow().is_empty()
-                && !u.bar.state_flags().contains(gtk::StateFlags::PRELIGHT)
-                && !u.header.state_flags().contains(gtk::StateFlags::PRELIGHT)
-            {
-                u.header.set_visible(false);
-                u.bar.set_visible(false);
-                u.left.set_visible(false);
-                u.right.set_visible(false);
-                if v.window.upgrade().is_some_and(|w| w.is_fullscreen()) {
-                    u.canvas.set_cursor_from_name(Some("none"));
-                }
+            u.left.set_visible(false);
+            u.right.set_visible(false);
+            if v.window.upgrade().is_some_and(|w| w.is_fullscreen()) {
+                u.canvas.set_cursor_from_name(Some("none"));
             }
             glib::ControlFlow::Break
         });
@@ -361,15 +359,17 @@ impl Viewer {
         let weak = Rc::downgrade(self);
         motion.connect_motion(move |_, x, y| {
             if let Some(v) = weak.upgrade().filter(|v| !v.helping()) {
-                v.pointer.set((x, y));
-                v.reveal();
-                if v.ui.canvas.divider(x) {
-                    v.ui.canvas.set_cursor_from_name(Some("col-resize"));
+                if v.pointer.replace((x, y)) == (x, y) {
+                    return;
                 }
                 let (width, height) = v.ui.canvas.viewport();
                 let nav = v.list.borrow().len() > 1 && y > 70. && y < height - 70.;
                 v.ui.left.set_visible(nav && x < 88.);
                 v.ui.right.set_visible(nav && x > width - 88.);
+                v.pointer_activity();
+                if v.ui.canvas.divider(x) {
+                    v.ui.canvas.set_cursor_from_name(Some("col-resize"));
+                }
             }
         });
         self.ui.root.add_controller(motion);
@@ -383,7 +383,7 @@ impl Viewer {
                     c.factor() * c.scale_factor() as f64 * 1.2f64.powf(-dy),
                     Some(v.pointer.get()),
                 );
-                v.reveal();
+                v.pointer_activity();
             }
             glib::Propagation::Stop
         });

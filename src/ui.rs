@@ -10,10 +10,9 @@ use std::rc::Rc;
 pub struct Ui {
     pub root: gtk::Overlay,
     pub canvas: Canvas,
-    pub header: gtk::WindowHandle,
     pub title: gtk::Label,
     pub index: gtk::Label,
-    pub bar: gtk::Box,
+    pub bar_zone: gtk::Box,
     pub tools: gtk::Box,
     pub zoom: gtk::Button,
     pub film: gtk::Box,
@@ -40,6 +39,32 @@ pub struct Ui {
     pub peek: gtk::Picture,
     pub menu: gtk::Popover,
     pub actions: Vec<(gtk::Button, &'static str)>,
+}
+// Keep the hit area allocated while its contents are transparent. Showing a
+// control must not move the pointer boundary and generate another enter/leave.
+fn hover_controls(zone: &impl IsA<gtk::Widget>, content: &gtk::Box, intro: bool) {
+    let motion = gtk::EventControllerMotion::new();
+    motion.set_propagation_phase(gtk::PropagationPhase::Capture);
+    let target = content.downgrade();
+    motion.connect_contains_pointer_notify(move |m| {
+        if let Some(content) = target.upgrade() {
+            content.set_opacity(if m.contains_pointer() { 1. } else { 0. });
+        }
+    });
+    if intro {
+        let target = content.downgrade();
+        let hover = motion.downgrade();
+        glib::timeout_add_local_once(std::time::Duration::from_millis(1500), move || {
+            if let (Some(content), Some(m)) = (target.upgrade(), hover.upgrade()) {
+                if !m.contains_pointer() {
+                    content.set_opacity(0.);
+                }
+            }
+        });
+    } else {
+        content.set_opacity(0.);
+    }
+    zone.add_controller(motion);
 }
 fn group(style: &str) -> gtk::Box {
     let b = gtk::Box::new(Horizontal, 3);
@@ -112,6 +137,7 @@ impl Ui {
         let top = gtk::Box::new(Horizontal, 10);
         top.add_css_class("hview-header");
         header.set_child(Some(&top));
+        hover_controls(&header, &top, true);
         let caption = group("caption");
         let title = label("name");
         title.set_ellipsize(gtk::pango::EllipsizeMode::Middle);
@@ -186,8 +212,10 @@ impl Ui {
             b.set_visible(false);
             overlay(b.upcast_ref(), a, Align::Center);
         }
-        let bottom = gtk::Box::new(Vertical, 10);
-        bottom.add_css_class("hview-bottom");
+        let bottom = gtk::Box::new(Vertical, 0);
+        let bar_zone = gtk::Box::new(Horizontal, 0);
+        bar_zone.set_halign(Align::Center);
+        bar_zone.add_css_class("bar-zone");
         let bar = group("bar");
         let prev = button(Some(&bar), "prev", "go-previous-symbolic", "上一个  ←");
         prev.add_css_class("nav");
@@ -256,7 +284,9 @@ impl Ui {
         );
         separator(&bar);
         button(Some(&bar), "next", "go-next-symbolic", "下一个  →");
-        bottom.append(&bar);
+        bar_zone.append(&bar);
+        hover_controls(&bar_zone, &bar, false);
+        bottom.append(&bar_zone);
         let film = group("film");
         film.set_visible(false);
         bottom.append(&film);
@@ -328,10 +358,9 @@ impl Ui {
         Self {
             root,
             canvas,
-            header,
             title,
             index,
-            bar,
+            bar_zone,
             tools,
             zoom,
             film,

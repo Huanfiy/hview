@@ -176,7 +176,6 @@ impl Viewer {
         if help.layer.is_visible() {
             help.layer.set_visible(false);
             self.ui.canvas.grab_focus();
-            self.reveal();
             return;
         }
         self.menu_close();

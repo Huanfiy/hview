@@ -288,7 +288,6 @@ impl Viewer {
             self.toggle_help();
         }
         self.ui.canvas.grab_focus();
-        self.reveal();
         if paths.is_empty() && self.path().is_some() {
             return;
         }
@@ -402,7 +401,7 @@ impl Viewer {
             self.ui.message.set_label(
                 "拖入图片、视频或文件夹\n\nCtrl + O   打开文件     ·     F1   快捷键帮助",
             );
-            self.ui.bar.set_visible(false);
+            self.ui.bar_zone.set_visible(false);
             self.ui.info.set_visible(false);
             if let Some(w) = self.window.upgrade() {
                 w.set_title(Some("hview"));
@@ -415,7 +414,7 @@ impl Viewer {
         self.ui.tools.set_visible(!video);
         self.ui.video.set_visible(video);
         self.layout();
-        self.reveal();
+        self.ui.bar_zone.set_visible(true);
         self.details();
         self.load_metadata();
         if video {

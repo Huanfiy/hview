@@ -60,7 +60,6 @@ impl Viewer {
         self.caption();
         self.zoom_label();
         self.upgrade_detail();
-        self.reveal();
     }
     pub(super) fn compare(self: &Rc<Self>) {
         if self.pin.borrow().is_some() {
