@@ -134,6 +134,11 @@ impl Viewer {
                     self.copy_video();
                     return;
                 }
+                let copied = if media::ext(&p) == "svg" {
+                    "已复制为 PNG"
+                } else {
+                    "已复制原图"
+                };
                 let id = self.generation();
                 self.worker(
                     move || media::decode(&p, media::FULL),
@@ -142,7 +147,7 @@ impl Viewer {
                             match r {
                                 Ok(f) => {
                                     clipboard.set_texture(&f.texture());
-                                    v.ui.note("已复制原图");
+                                    v.ui.note(copied);
                                 }
                                 Err(_) => v.ui.note("无法复制图片"),
                             }

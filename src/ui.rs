@@ -12,6 +12,7 @@ pub struct Ui {
     pub canvas: Canvas,
     pub title: gtk::Label,
     pub index: gtk::Label,
+    pub copy_png: gtk::Button,
     pub bar_zone: gtk::Box,
     pub tools: gtk::Box,
     pub zoom: gtk::Button,
@@ -152,6 +153,12 @@ impl Ui {
         top.append(&space);
         let chrome = group("chrome");
         top.append(&chrome);
+        let copy_png = button(
+            Some(&chrome),
+            "copy",
+            ":复制为 PNG",
+            "按原始尺寸复制为 PNG  Ctrl+C",
+        );
         button(
             Some(&chrome),
             "menu",
@@ -360,6 +367,7 @@ impl Ui {
             canvas,
             title,
             index,
+            copy_png,
             bar_zone,
             tools,
             zoom,

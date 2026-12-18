@@ -439,6 +439,7 @@ impl Viewer {
         let Some(p) = self.path() else {
             self.ui.title.set_label("hview");
             self.ui.index.set_label("");
+            self.ui.copy_png.set_visible(false);
             self.ui.message.set_label(
                 "拖入图片、视频或文件夹\n\nCtrl + O   打开文件     ·     F1   快捷键帮助",
             );
@@ -452,6 +453,7 @@ impl Viewer {
         self.caption();
         self.watch(&p);
         let video = media::video(&p);
+        self.ui.copy_png.set_visible(media::ext(&p) == "svg");
         self.ui.tools.set_visible(!video);
         self.ui.video.set_visible(video);
         self.layout();

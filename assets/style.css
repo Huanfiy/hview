@@ -27,6 +27,7 @@ window.hview > headerbar, window.hview > .titlebar { min-height: 0; padding: 0; 
 .stage button.close:hover { color: white; background: #db5555; }
 .stage separator { margin: 7px 4px; background: alpha(currentColor,0.16); }
 .stage .hview-header { padding: 14px 16px; }
+.stage .chrome button.text-button { padding: 0 8px; }
 .stage .caption { min-height: 32px; padding: 5px 15px; }
 .stage .name { font-size: 13px; font-weight: 600; }
 .stage .muted { opacity: 0.64; margin-left: 9px; font-size: 12px; font-feature-settings: 'tnum'; }
