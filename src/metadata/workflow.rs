@@ -38,6 +38,8 @@ fn widgets(kind: &str, values: &Value) -> Map<String, Value> {
         "CheckpointLoaderSimple" => &["ckpt_name"],
         "CheckpointLoader" => &["config_name", "ckpt_name"],
         "UNETLoader" => &["unet_name"],
+        "LoraLoader" => &["lora_name", "strength_model", "strength_clip"],
+        "LoraLoaderModelOnly" => &["lora_name", "strength_model"],
         "CLIPTextEncode" => &["text"],
         "SeedNode" => &["seed"],
         "PrimitiveNode" | "PrimitiveInt" | "PrimitiveString" | "PrimitiveStringMultiline" => {

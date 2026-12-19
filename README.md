@@ -46,6 +46,8 @@ hview --new-window a.jpg   # 独立窗口 / 进程
 对比时标题显示 A 和 B 的文件名，方向键更换 B 并跳过 A 与视频；直接打开视频会退出对比。比较中的文件操作针对 B。若只打开了一张图，可先按 `A`，再拖入另一张图。
 
 `I` 展开时才读取 PNG / APNG 图像数据前的 `prompt` 和 `workflow` 文本块。不执行工作流，不将生成参数写入缓存。
+- `A` 对比时打开 `I`，面板上方仅列差异，A 为暖色、B 为绿色。正负提示词按逗号和换行分词，保留重复次数；仅顺序或排版不同则对照全文。下方展示 B 的完整参数。
+- 「复制配方」复制已解析的正负提示词、模型、采样参数、图像尺寸及有效 LoRA，不包含候选词或工作流 JSON。支持标准 `LoraLoader` 和 `LoraLoaderModelOnly`，只列采样链上接入且非零的模型 / CLIP 权重。
 
 - 优先解析 `prompt` 执行图，由 `workflow` 的节点、连线和控件值补全缺失项；已知值（包括空负向提示词）不会被覆盖。支持常规 `SaveImage`、`KSampler` / `KSamplerAdvanced` 及上游模型和文本节点。
 - 优先展示 Seed 和提示词。支持从 `SeedNode` 读取实际种子，沿 `PreviewAny`、`ComfySwitchNode` 的选中分支和 `StringFormat` 简单占位符还原动态文本，包括 Anima 逐行选词、派生种子和 `HuanAnimaCamera` v1 的 tags 输出。仅离线识别已知节点组合，不执行文件中的正则或数学表达式；无法完整还原时不展示半成品。

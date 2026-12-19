@@ -64,6 +64,7 @@ impl Viewer {
     pub(super) fn compare(self: &Rc<Self>) {
         if self.pin.borrow().is_some() {
             self.set_mode(Mode::Single);
+            self.load_metadata();
             return;
         }
         let Some(f) = self.frame.borrow().clone().filter(|f| !f.animated) else {
@@ -130,10 +131,15 @@ impl Viewer {
             return;
         };
         let id = self.generation();
+        let pin_id = self.pin_id.get();
+        let pinned = self.pin.borrow().clone().filter(|p| p != &path);
         self.worker(
-            move || metadata::read(&path),
-            move |v, result| {
-                if v.generation() != id || !v.ui.info.is_visible() {
+            move || {
+                let a = pinned.as_ref().and_then(|p| metadata::read(p));
+                (metadata::read(&path), a, pinned.is_some())
+            },
+            move |v, (result, a, comparing)| {
+                if v.generation() != id || v.pin_id.get() != pin_id || !v.ui.info.is_visible() {
                     return;
                 }
                 let body = &v.ui.metadata;
@@ -142,7 +148,12 @@ impl Viewer {
                 }
                 match result {
                     Some(data) if data.raw.is_empty() => notice(body, "未找到 ComfyUI 生成信息"),
-                    Some(data) => populate(body, data),
+                    Some(data) => {
+                        if comparing {
+                            comparison(body, a.as_ref(), &data);
+                        }
+                        populate(body, data, comparing);
+                    }
                     None => notice(body, "无法读取 PNG 生成信息"),
                 }
             },
@@ -217,12 +228,51 @@ fn notice(body: &gtk::Box, text: &str) {
     l.add_css_class("param-key");
     body.append(&l);
 }
-fn populate(body: &gtk::Box, data: metadata::Metadata) {
+fn comparison(body: &gtk::Box, a: Option<&metadata::Metadata>, b: &metadata::Metadata) {
     body.append(&gtk::Separator::new(Horizontal));
-    let title = gtk::Label::new(Some("ComfyUI"));
+    let title = paragraph("A / B 差异");
+    title.add_css_class("section-title");
+    body.append(&title);
+    let Some(a) = a.filter(|a| !a.fields.is_empty() && !b.fields.is_empty()) else {
+        notice(body, "缺少可比较的生成信息");
+        return;
+    };
+    let changes = a.changes(b);
+    if changes.is_empty() {
+        notice(body, "已解析的参数与提示词相同");
+    }
+    for change in changes {
+        notice(body, change.name);
+        for (side, class, text) in [("A −", "diff-a", change.a), ("B +", "diff-b", change.b)] {
+            if !text.is_empty() {
+                let mut visible: String = text.chars().take(1024).collect();
+                if visible.len() < text.len() {
+                    visible.push('…');
+                }
+                let label = paragraph(&format!("{side}  {visible}"));
+                label.add_css_class(class);
+                body.append(&label);
+            }
+        }
+    }
+}
+fn populate(body: &gtk::Box, data: metadata::Metadata, comparing: bool) {
+    body.append(&gtk::Separator::new(Horizontal));
+    let line = gtk::Box::new(Horizontal, 8);
+    let title = gtk::Label::new(Some(if comparing {
+        "B  ·  ComfyUI"
+    } else {
+        "ComfyUI"
+    }));
     title.add_css_class("section-title");
     title.set_xalign(0.);
-    body.append(&title);
+    title.set_hexpand(true);
+    line.append(&title);
+    let recipe = data.recipe();
+    if !recipe.is_empty() {
+        line.append(&copy_button("复制配方", recipe));
+    }
+    body.append(&line);
     if data.used_workflow {
         notice(body, "已从 workflow 补充生成信息");
     }

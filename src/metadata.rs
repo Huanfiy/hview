@@ -1,4 +1,5 @@
 //! Read only PNG text chunks before IDAT. Never run workflow code.
+mod compare;
 mod text;
 mod workflow;
 use serde_json::Value;
@@ -75,6 +76,60 @@ fn parameter<'a>(graph: &'a Value, port: &'a Value) -> Option<&'a Value> {
         return (port.get(1)? == 0).then_some(&graph[id]["inputs"]["seed"]);
     }
     upstream(graph, id, Find::Field("value"))
+}
+
+// Only count a LoRA weight if the corresponding model/CLIP output actually
+// reaches this sampler. A loader can be wired on one side but not the other.
+fn active_loras(g: &Value, sampler: &Value) -> Vec<String> {
+    let mut pending = vec![
+        &sampler["model"],
+        &sampler["positive"],
+        &sampler["negative"],
+    ];
+    let mut seen = HashSet::new();
+    let mut loaders = Vec::new();
+    while let Some(port) = pending.pop() {
+        let (Some(id), Some(slot)) = (link(port), port.get(1).and_then(Value::as_u64)) else {
+            continue;
+        };
+        if !seen.insert((id, slot)) {
+            continue;
+        }
+        let i = &g[id]["inputs"];
+        match g[id]["class_type"].as_str() {
+            Some("LoraLoader" | "LoraLoaderModelOnly") => {
+                if !loaders.contains(&id) {
+                    loaders.push(id);
+                }
+                pending.push(if slot == 0 { &i["model"] } else { &i["clip"] });
+            }
+            Some("ComfySwitchNode") => match i["switch"].as_bool() {
+                Some(true) => pending.push(&i["on_true"]),
+                Some(false) => pending.push(&i["on_false"]),
+                None => (),
+            },
+            _ => pending.extend([&i["model"], &i["clip"], &i["conditioning"]]),
+        }
+    }
+    let mut out = Vec::new();
+    for id in loaders {
+        let i = &g[id]["inputs"];
+        let Some(name) = i["lora_name"].as_str() else {
+            continue;
+        };
+        let mut weights = Vec::new();
+        for (slot, key, label) in [(0, "strength_model", "模型"), (1, "strength_clip", "CLIP")] {
+            if seen.contains(&(id, slot)) {
+                if let Some(w) = i[key].as_f64().filter(|w| *w != 0.) {
+                    weights.push(format!("{label} {w}"));
+                }
+            }
+        }
+        if !weights.is_empty() {
+            out.push(format!("{name} · {}", weights.join(" / ")));
+        }
+    }
+    out
 }
 
 fn prompt_node(kind: &str) -> bool {
@@ -177,6 +232,10 @@ impl Metadata {
                 ));
             }
         }
+        let loras = active_loras(g, i);
+        if !loras.is_empty() {
+            self.fields.push(("LoRA", loras.join("\n")));
+        }
         self.positive = text::resolve(g, &i["positive"], "positive");
         self.negative = text::resolve(g, &i["negative"], "negative");
     }
@@ -202,7 +261,13 @@ impl Metadata {
             };
             let mut parsed = Self::default();
             parsed.parse_graph(&graph);
+            let have_sampler =
+                !data.fields.is_empty() || data.positive.is_some() || data.negative.is_some();
             for (key, value) in parsed.fields {
+                // An executed graph can deliberately disable a loader present in the UI.
+                if key == "LoRA" && have_sampler {
+                    continue;
+                }
                 if !data.fields.iter().any(|(name, _)| name == &key) {
                     data.fields.push((key, value));
                     data.used_workflow |= source == "workflow";
@@ -220,7 +285,7 @@ impl Metadata {
             }
             if data.positive.is_some() && data.negative.is_some() {
                 data.candidates.clear();
-                if data.fields.len() == 7 {
+                if data.fields.iter().filter(|(k, _)| *k != "LoRA").count() == 7 {
                     break;
                 }
             } else {
@@ -259,7 +324,12 @@ pub fn read(p: &Path) -> Option<Metadata> {
             raw.push((t.keyword.clone(), t.get_text().ok()?));
         }
     }
-    Some(Metadata::from_raw(raw))
+    let mut data = Metadata::from_raw(raw);
+    if !data.fields.is_empty() || data.positive.is_some() || data.negative.is_some() {
+        data.fields
+            .push(("图像尺寸", format!("{} × {}", info.width, info.height)));
+    }
+    Some(data)
 }
 
 #[cfg(test)]
@@ -316,6 +386,20 @@ mod tests {
         ]);
         assert_eq!(d.candidates, ["mist", "clouds"]);
         assert!(d.positive.is_none() && d.negative.is_none());
+    }
+    #[test]
+    fn lora_weights_follow_only_active_connections() {
+        let g = json!({
+            "k":{"class_type":"KSampler","inputs":{"model":["l",0],"positive":["e",0]}},
+            "e":{"class_type":"CLIPTextEncode","inputs":{"clip":["l",1],"text":"mist"}},
+            "l":{"class_type":"LoraLoader","inputs":{"lora_name":"style","strength_model":0.5,"strength_clip":-0.25,"model":["off",0]}},
+            "off":{"class_type":"LoraLoader","inputs":{"lora_name":"unused","strength_model":0,"strength_clip":1}}
+        });
+        let d = Metadata::from_raw(vec![("prompt".into(), g.to_string())]);
+        assert_eq!(
+            d.recipe(),
+            "正向提示词: mist\nLoRA: style · 模型 0.5 / CLIP -0.25"
+        );
     }
     #[test]
     fn graph_links_and_large_seeds() {

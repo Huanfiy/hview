@@ -13,6 +13,10 @@ window.hview.light .stage { color: #222730; }
 .stage .details button { font-size: 12px; min-height: 26px; padding: 0 7px; background: alpha(currentColor,0.09); }
 .stage .details button:hover { background: alpha(currentColor,0.2); }
 .stage .details .prompt { font-size: 12px; }
+.stage .diff-a { color: #ffb3a4; }
+.stage .diff-b { color: #88e0bc; }
+.light .stage .diff-a { color: #a13826; }
+.light .stage .diff-b { color: #086346; }
 .stage .raw-metadata { border-top: 1px solid alpha(currentColor,0.13); margin-top: 3px; padding-top: 9px; font-size: 12px; }
 .stage .raw-metadata title { min-height: 24px; }
 .stage .raw-metadata arrow { margin-right: 6px; }
