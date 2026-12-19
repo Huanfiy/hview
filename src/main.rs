@@ -59,7 +59,7 @@ fn main() -> glib::ExitCode {
             continue;
         }
         if !literal && (arg == "--help" || arg == "-h") {
-            println!("hview [--new-window] [FILE ... | DIRECTORY]\nTab: filmstrip   0: fit   1: actual size   F: fullscreen   Esc: close\nI: metadata   A: compare   V: switch mode   hold D: show A   Ctrl+C: copy image/frame");
+            println!("hview [--new-window] [FILE ... | DIRECTORY]\nTab: filmstrip   0: fit   1: actual size   F: fullscreen   Esc: close\nI: metadata   A: compare   V: switch mode   hold D: show A   Ctrl+C: copy image/frame\nShift+End: follow   S: mark   Shift+S: marked only   Ctrl+Shift+S: copy marked files\nCtrl+F: search prompt   G: same prompt   F1: all shortcuts");
             return glib::ExitCode::SUCCESS;
         }
         let path = match std::path::absolute(arg) {

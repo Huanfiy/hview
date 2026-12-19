@@ -62,6 +62,7 @@ impl Viewer {
         self.upgrade_detail();
     }
     pub(super) fn compare(self: &Rc<Self>) {
+        self.stop_follow();
         if self.pin.borrow().is_some() {
             self.set_mode(Mode::Single);
             self.load_metadata();

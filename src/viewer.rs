@@ -23,6 +23,7 @@ mod features;
 mod help;
 mod history_buttons;
 mod playback;
+mod review;
 mod strip;
 
 #[derive(Serialize, Deserialize)]
@@ -174,7 +175,7 @@ pub struct Viewer {
     list: RefCell<Vec<PathBuf>>,
     index: Cell<usize>,
     direction: Cell<isize>,
-    batch: Cell<u64>,
+    review: review::Review,
     epoch: Arc<AtomicU64>,
     quality: Cell<u64>,
     cache: RefCell<Cache>,
@@ -229,7 +230,7 @@ impl Viewer {
             list: Default::default(),
             index: Cell::new(0),
             direction: Cell::new(1),
-            batch: Cell::new(0),
+            review: Default::default(),
             epoch: Default::default(),
             quality: Cell::new(0),
             cache: Default::default(),
@@ -336,8 +337,7 @@ impl Viewer {
         if paths.is_empty() && self.path().is_some() {
             return;
         }
-        self.batch.set(self.batch.get() + 1);
-        let batch = self.batch.get();
+        self.close_search();
         self.cache.replace(Cache::default());
         self.strip_cache.borrow_mut().clear();
         let dir = if paths.len() == 1 {
@@ -351,33 +351,7 @@ impl Viewer {
             None
         };
         paths.retain(|p| p.is_file());
-        self.list.replace(paths);
-        self.index.set(0);
-        self.show();
-        if let Some(dir) = dir {
-            self.worker(
-                move || media::scan(&dir),
-                move |v, files| {
-                    if v.batch.get() != batch {
-                        return;
-                    }
-                    if let Some(p) = v.path() {
-                        if let Some(i) = files.iter().position(|f| *f == p) {
-                            v.index.set(i);
-                            v.list.replace(files);
-                            v.caption();
-                            v.strip();
-                            v.prefetch();
-                        }
-                    } else if files.is_empty() {
-                        v.ui.message.set_label("此目录没有可查看的图片或视频");
-                    } else {
-                        v.list.replace(files);
-                        v.show();
-                    }
-                },
-            );
-        }
+        self.open_collection(paths, dir);
     }
     fn caption(&self) {
         let Some(p) = self.path() else { return };
@@ -391,15 +365,17 @@ impl Viewer {
             self.ui.title.set_label(&name);
         }
         self.ui.index.set_label(&format!(
-            "{} / {}",
+            "{} / {}{}",
             self.index.get() + 1,
-            self.list.borrow().len()
+            self.list.borrow().len(),
+            self.review.status(&p)
         ));
         if let Some(w) = self.window.upgrade() {
             w.set_title(Some(&format!("{name} — hview")));
         }
     }
     fn step(self: &Rc<Self>, delta: isize) {
+        self.stop_follow();
         let n = self.list.borrow().len() as isize;
         if n < 2 {
             return;

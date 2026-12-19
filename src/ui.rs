@@ -31,6 +31,7 @@ pub struct Ui {
     pub mode: gtk::Button,
     pub message: gtk::Label,
     pub toast: gtk::Label,
+    pub search: gtk::Entry,
     pub video: gtk::Box,
     pub play: gtk::Button,
     pub mute: gtk::Button,
@@ -309,6 +310,14 @@ impl Ui {
         toast.set_visible(false);
         toast.set_can_target(false);
         overlay(toast.upcast_ref(), Align::Center, Align::Start);
+        let search = gtk::Entry::builder()
+            .placeholder_text("搜索正向提示词  ·  Enter 筛选，Esc 取消")
+            .width_chars(36)
+            .margin_top(78)
+            .visible(false)
+            .build();
+        search.add_css_class("glass");
+        overlay(search.upcast_ref(), Align::Center, Align::Start);
         let peek = gtk::Picture::new();
         peek.set_can_target(false);
         peek.set_visible(false);
@@ -351,6 +360,12 @@ impl Ui {
             ("folder", "所在目录", "Ctrl+E"),
             ("copy", "复制图片 / 当前帧", "Ctrl+C"),
             ("compare", "固定 A / 退出对比", "A"),
+            ("mark", "标记 / 取消标记", "S"),
+            ("marked", "只看标记 / 显示全部", "Shift+S"),
+            ("copy-marked", "复制已标记文件", "Ctrl+Shift+S"),
+            ("search", "搜索正向提示词", "Ctrl+F"),
+            ("same", "相同正向词 / 显示全部", "G"),
+            ("follow", "跟随 / 停止跟随新文件", "Shift+End"),
             ("file", "复制文件", "Ctrl+Alt+C"),
             ("path", "复制路径", "Ctrl+Shift+C"),
             ("lock", "锁定 / 解除缩放", "L"),
@@ -397,6 +412,7 @@ impl Ui {
             mode,
             message,
             toast,
+            search,
             video,
             play,
             mute,

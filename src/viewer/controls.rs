@@ -31,6 +31,16 @@ impl Viewer {
             "fullscreen" => w.set_fullscreened(!w.is_fullscreen()),
             "prev" => self.step(-1),
             "next" => self.step(1),
+            "end" => self.jump_end(false),
+            "follow" => self.jump_end(true),
+            "refresh" => self.refresh_collection(),
+            "unfollow" => self.stop_follow(),
+            "mark" => self.toggle_mark(),
+            "marked" => self.toggle_marked(),
+            "copy-marked" => self.copy_files(self.marked_files()),
+            "search" => self.search(),
+            "same" => self.same_prompt(),
+            "all" => self.clear_filter(),
             "in" | "out" => self.zoom(
                 c.factor() * c.scale_factor() as f64 * if a == "in" { 1.25 } else { 0.8 },
                 None,
@@ -105,6 +115,37 @@ impl Viewer {
             _ => self.play_action(a),
         }
     }
+    fn copy_files(&self, files: Vec<PathBuf>) {
+        if files.is_empty() {
+            self.ui.note("尚无标记  ·  按 S 标记当前文件");
+            return;
+        }
+        let uris: Vec<_> = files
+            .iter()
+            .map(|p| gio::File::for_path(p).uri().to_string())
+            .collect();
+        let contents = gdk::ContentProvider::new_union(&[
+            gdk::ContentProvider::for_bytes(
+                "text/uri-list",
+                &glib::Bytes::from_owned(format!("{}\r\n", uris.join("\r\n")).into_bytes()),
+            ),
+            gdk::ContentProvider::for_bytes(
+                "x-special/gnome-copied-files",
+                &glib::Bytes::from_owned(format!("copy\n{}", uris.join("\n")).into_bytes()),
+            ),
+        ]);
+        if self
+            .ui
+            .canvas
+            .clipboard()
+            .set_content(Some(&contents))
+            .is_ok()
+        {
+            self.ui.note(&format!("已复制 {} 个文件", files.len()));
+        } else {
+            self.ui.note("无法写入剪贴板");
+        }
+    }
     fn file_action(self: &Rc<Self>, a: &str) {
         let Some(p) = self.path() else { return };
         let clipboard = self.ui.canvas.clipboard();
@@ -113,22 +154,7 @@ impl Viewer {
                 clipboard.set_text(&p.to_string_lossy());
                 self.ui.note("已复制路径");
             }
-            "file" => {
-                let uri = gio::File::for_path(p).uri();
-                let contents = gdk::ContentProvider::new_union(&[
-                    gdk::ContentProvider::for_bytes(
-                        "text/uri-list",
-                        &glib::Bytes::from_owned(format!("{uri}\r\n").into_bytes()),
-                    ),
-                    gdk::ContentProvider::for_bytes(
-                        "x-special/gnome-copied-files",
-                        &glib::Bytes::from_owned(format!("copy\n{uri}").into_bytes()),
-                    ),
-                ]);
-                if clipboard.set_content(Some(&contents)).is_ok() {
-                    self.ui.note("已复制文件");
-                }
-            }
+            "file" => self.copy_files(vec![p]),
             "copy" => {
                 if media::video(&p) {
                     self.copy_video();
@@ -179,14 +205,7 @@ impl Viewer {
                     self.ui.note(&format!("无法移入回收站：{err}"));
                     return;
                 }
-                self.batch.set(self.batch.get() + 1);
-                self.cache.borrow_mut().remove(&p);
-                let mut files = self.list.borrow_mut();
-                files.retain(|q| *q != p);
-                self.index
-                    .set(self.index.get().min(files.len().saturating_sub(1)));
-                drop(files);
-                self.show();
+                self.removed(&p);
                 self.ui.note("已移入回收站");
             }
             _ => (),
@@ -258,6 +277,14 @@ impl Viewer {
         });
     }
     fn key(self: &Rc<Self>, key: Key, mods: gdk::ModifierType) -> glib::Propagation {
+        if gtk::prelude::WidgetExt::is_visible(&self.ui.search) {
+            if key == Key::Escape {
+                self.close_search();
+                return glib::Propagation::Stop;
+            }
+            // Never dispatch viewer shortcuts (notably Delete) while editing.
+            return glib::Propagation::Proceed;
+        }
         if matches!(key, Key::F1 | Key::question)
             || (key == Key::slash && mods.contains(gdk::ModifierType::SHIFT_MASK))
         {
@@ -294,6 +321,16 @@ impl Viewer {
         let action = match key.to_lower() {
             Key::Escape if self.ui.info.is_visible() => "info",
             Key::Escape if self.pin.borrow().is_some() => "compare",
+            Key::Escape if self.review.filtered() => "all",
+            Key::Escape if self.review.following() => "unfollow",
+            Key::End if shift => "follow",
+            Key::End => "end",
+            Key::F5 => "refresh",
+            Key::s if ctrl && shift => "copy-marked",
+            Key::s if !ctrl && shift => "marked",
+            Key::s if !ctrl => "mark",
+            Key::f if ctrl => "search",
+            Key::g if !ctrl => "same",
             Key::Escape if self.window.upgrade().is_some_and(|w| w.is_fullscreen()) => "fullscreen",
             Key::a if !ctrl => "compare",
             Key::v if !ctrl => "mode",
@@ -335,6 +372,20 @@ impl Viewer {
         glib::Propagation::Stop
     }
     pub(super) fn bind_controls(self: &Rc<Self>, w: &gtk::ApplicationWindow) {
+        let weak = Rc::downgrade(self);
+        self.ui.search.connect_activate(move |_| {
+            if let Some(v) = weak.upgrade() {
+                v.submit_search();
+            }
+        });
+        let focus = gtk::EventControllerFocus::new();
+        let search = self.ui.search.downgrade();
+        focus.connect_leave(move |_| {
+            if let Some(entry) = search.upgrade() {
+                entry.set_visible(false);
+            }
+        });
+        self.ui.search.add_controller(focus);
         let keys = gtk::EventControllerKey::new();
         keys.set_propagation_phase(gtk::PropagationPhase::Capture);
         let weak = Rc::downgrade(self);

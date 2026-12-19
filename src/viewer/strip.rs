@@ -58,6 +58,14 @@ impl Viewer {
             // An overlay child never contributes the natural size of a loaded photo.
             box_.set_size_request(84, 54);
             box_.add_overlay(&pic);
+            if self.review.marked(p) {
+                let star = gtk::Label::new(Some("★"));
+                star.add_css_class("badge");
+                star.add_css_class("star");
+                star.set_halign(gtk::Align::Start);
+                star.set_valign(gtk::Align::Start);
+                box_.add_overlay(&star);
+            }
             let l = gtk::Label::new(Some("▶"));
             if media::video(p) {
                 l.add_css_class("badge");
@@ -81,6 +89,7 @@ impl Viewer {
             let weak = Rc::downgrade(self);
             tile.connect_clicked(move |_| {
                 if let Some(v) = weak.upgrade() {
+                    v.stop_follow();
                     if i != v.index.get() {
                         v.index.set(i);
                         v.show();

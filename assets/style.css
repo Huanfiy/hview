@@ -17,6 +17,7 @@ window.hview.light .stage { color: #222730; }
 .stage .diff-b { color: #88e0bc; }
 .light .stage .diff-a { color: #a13826; }
 .light .stage .diff-b { color: #086346; }
+.stage .badge.star { color: #ffd46b; font-size: 13px; }
 .stage .raw-metadata { border-top: 1px solid alpha(currentColor,0.13); margin-top: 3px; padding-top: 9px; font-size: 12px; }
 .stage .raw-metadata title { min-height: 24px; }
 .stage .raw-metadata arrow { margin-right: 6px; }
