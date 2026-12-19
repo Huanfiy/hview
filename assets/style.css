@@ -6,7 +6,7 @@ window.hview.csd { box-shadow: 0 6px 22px rgba(0,0,0,0.24); }
 window.hview.light .stage { color: #222730; }
 .stage .opacity-row { margin: 7px 12px 0; }
 .stage .opacity-value { font-feature-settings: 'tnum'; font-size: 12px; }
-.stage .whole { margin: 2px 12px 8px; }
+.stage .menu-option { margin: 2px 12px 5px; }
 .stage .section-title { font-weight: bold; font-size: 13px; }
 .stage .param-value { font-feature-settings: 'tnum'; }
 .stage .param-key { opacity: 0.72; font-size: 12px; }

@@ -35,6 +35,7 @@ struct Config {
     cache_mib: usize,
     opacity: f64,
     whole: bool,
+    auto_mute: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -46,6 +47,7 @@ impl Default for Config {
             cache_mib: 256,
             opacity: 1.,
             whole: false,
+            auto_mute: true,
         }
     }
 }
@@ -217,6 +219,7 @@ impl Viewer {
         let ui = Ui::new();
         w.set_child(Some(&ui.root));
         ui.canvas.background(cfg.background);
+        ui.auto_mute.set_active(cfg.auto_mute);
         let v = Rc::new(Self {
             window: w.downgrade(),
             help: Default::default(),
@@ -259,6 +262,7 @@ impl Viewer {
             owner.epoch.fetch_add(1, Ordering::Relaxed);
             owner.stop();
             let mut cfg = owner.cfg.borrow_mut();
+            cfg.auto_mute = owner.ui.auto_mute.is_active();
             if !w.is_fullscreen() && !w.is_maximized() {
                 (cfg.width, cfg.height) = w.default_size();
             }

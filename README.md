@@ -34,7 +34,8 @@ hview --new-window a.jpg   # 独立窗口 / 进程
 | `V` | 依次切换并排、滑杆（拖动竖线）、闪切。滚轮、拖动、旋转和翻转同步 |
 | 按住 `D` | 临时只看 A，松开恢复。闪切模式松开时只看 B |
 | `Space` | 图片下一张 / 视频暂停与继续 |
-| `M`、`Shift+←/→` | 静音、视频前后跳 5 秒；悬停进度条可看抽帧 |
+| 右键 → 新视频自动静音 | 默认开启；关闭后，新打开或翻到的视频按当前音量播放，不改变正在播放的视频 |
+| `M`、`Shift+←/→` | 切换当前视频静音、视频前后跳 5 秒；悬停进度条可看抽帧 |
 | 双击、`F`、`F11` | 切换全屏 |
 | `Ctrl+O` `Ctrl+E` | 打开文件、用默认文件管理器打开所在目录 |
 | `Ctrl+C` | 复制原图像素（动图取首帧）；SVG 按原始尺寸复制为 PNG，也可点击右上角「复制为 PNG」；视频按原始分辨率复制当前帧，不含界面、缩放和旋转 |
@@ -65,7 +66,7 @@ cargo fmt --check
 
 安装路径：`~/.local/bin/hview`、`~/.local/share/applications/hview.desktop`、`~/.local/share/icons/hicolor/scalable/apps/hview.svg`。卸载时移除上述三个文件即可。
 
-- `~/.hview/config.toml`：退出时保存窗口尺寸、主题、透明图背景、不透明度 `opacity`、画面同步 `whole` 和 `cache_mib`。默认 256 MiB 是静态图预取缓存预算，不是进程 RSS 上限。大图 1:1 会解码完整原图，按视口上传；JPEG 适屏使用缩小解码。普通窗口四角统一为 14 px，最大化及全屏不裁圆。
+- `~/.hview/config.toml`：退出时保存窗口尺寸、主题、透明图背景、不透明度 `opacity`、画面同步 `whole`、新视频自动静音 `auto_mute` 和 `cache_mib`。默认 256 MiB 是静态图预取缓存预算，不是进程 RSS 上限。大图 1:1 会解码完整原图，按视口上传；JPEG 适屏使用缩小解码。普通窗口四角统一为 14 px，最大化及全屏不裁圆。
 - 新进程打开单张图片时，主实例在 GTK 初始化期间并行解码首图；转发给已有窗口的进程不重复解码。GTK 4.14 + X11 默认使用 GL 渲染器，可通过 `GSK_RENDERER` 显式指定其他渲染器。
 - `~/.hview/cache/`：驱动缓存与 GStreamer 注册表。设置 `HVIEW_HOME` 可隔离检查；用 `--new-window` 避免复用别的进程。图片和视频封面可只读复用 `${HFILE_HOME:-~/.hfile}/cache/thumb/` 下的 320 像素基础缩略图和最大 3840 像素的分档缩略图。缓存缺失时独立工作，不向媒体目录、hfile 缓存或系统缩略图目录写入。
 - `HVIEW_TRACE=1 hview --new-window FILE`：在标准错误记录打开项后的计时。`placeholder`/`cover`/`decoded`/`startup-decoded`/`cache-hit` 代表画布收到内容。`startup-decoded` 的计时从窗口开始展示该项算起，不含之前已并行执行的解码时间；`detail` 从开始精解计，`video-frame` 是后端帧更新，`video-progress` 是播放时间戳开始推进。均非屏幕显示延迟。

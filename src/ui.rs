@@ -25,6 +25,7 @@ pub struct Ui {
     pub opacity: gtk::Scale,
     pub opacity_value: gtk::Label,
     pub whole: gtk::CheckButton,
+    pub auto_mute: gtk::CheckButton,
     pub appearance: gtk::CssProvider,
     pub compare: gtk::Button,
     pub mode: gtk::Button,
@@ -338,8 +339,12 @@ impl Ui {
         opacity_row.append(&opacity_value);
         choices.append(&opacity_row);
         let whole = gtk::CheckButton::with_label("画面同步透明");
-        whole.add_css_class("whole");
-        choices.append(&whole);
+        let auto_mute = gtk::CheckButton::with_label("新视频自动静音");
+        auto_mute.set_tooltip_text(Some("从下一条视频生效；按 M 切换当前视频静音"));
+        for option in [&whole, &auto_mute] {
+            option.add_css_class("menu-option");
+            choices.append(option);
+        }
         choices.append(&gtk::Separator::new(Horizontal));
         for (action, name, key) in [
             ("open", "打开…", "Ctrl+O"),
@@ -386,6 +391,7 @@ impl Ui {
             opacity,
             opacity_value,
             whole,
+            auto_mute,
             appearance,
             compare,
             mode,

@@ -104,6 +104,8 @@ impl Viewer {
         self.updating.set(true);
         self.ui.seek.set_value(0.);
         self.updating.set(false);
+        // M and the volume slider override only the current video.
+        self.muted.set(self.ui.auto_mute.is_active());
         self.video_buttons(false);
         let path = p.clone();
         let bounds = self.bounds();
@@ -236,15 +238,23 @@ impl Viewer {
             self.ui.repeat.remove_css_class("on")
         }
     }
+    fn set_muted(&self, muted: bool) {
+        // Record input even while the video backend is still warming up.
+        self.muted.set(muted);
+        let active = self.stream.borrow();
+        if let Some(m) = active.as_ref() {
+            m.set_muted(muted);
+        }
+        self.video_buttons(active.as_ref().is_some_and(|m| m.is_playing()));
+    }
     pub(super) fn play_action(&self, a: &str) {
+        if a == "mute" && self.ui.video.is_visible() {
+            return self.set_muted(!self.muted.get());
+        }
         let active = self.stream.borrow();
         let Some(m) = active.as_ref() else { return };
         match a {
             "play" => m.set_playing(!m.is_playing()),
-            "mute" => {
-                self.muted.set(!self.muted.get());
-                m.set_muted(self.muted.get());
-            }
             "loop" => {
                 self.looping.set(!self.looping.get());
                 m.set_loop(self.looping.get());
@@ -270,11 +280,9 @@ impl Viewer {
         self.ui.volume.connect_value_changed(move |s| {
             if let Some(v) = weak.upgrade() {
                 if let Some(m) = v.stream.borrow().as_ref() {
-                    v.muted.set(false);
-                    m.set_muted(false);
                     m.set_volume(s.value());
-                    v.video_buttons(m.is_playing());
                 }
+                v.set_muted(false);
             }
         });
         let motion = gtk::EventControllerMotion::new();
