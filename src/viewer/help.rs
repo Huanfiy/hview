@@ -131,6 +131,7 @@ impl Help {
         );
         let scroll = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
+            .vscrollbar_policy(gtk::PolicyType::External)
             .propagate_natural_width(true)
             .propagate_natural_height(true)
             .child(&columns)

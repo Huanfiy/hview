@@ -189,7 +189,7 @@ impl Ui {
         overlay(header.upcast_ref(), Align::Fill, Align::Start);
         let info = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
-            .vscrollbar_policy(gtk::PolicyType::Automatic)
+            .vscrollbar_policy(gtk::PolicyType::External)
             .propagate_natural_height(true)
             .max_content_height(580)
             .build();
@@ -207,7 +207,12 @@ impl Ui {
         let metadata = gtk::Box::new(Vertical, 9);
         body.append(&basic);
         body.append(&metadata);
-        info.set_child(Some(&body));
+        // Wrapped prompts can overflow the box's minimum height. Include
+        // their natural height in the scroll range even without a scrollbar.
+        let viewport = gtk::Viewport::default();
+        viewport.set_vscroll_policy(gtk::ScrollablePolicy::Natural);
+        viewport.set_child(Some(&body));
+        info.set_child(Some(&viewport));
         info.add_css_class("glass");
         info.set_visible(false);
         overlay(info.upcast_ref(), Align::End, Align::Start);
@@ -313,6 +318,7 @@ impl Ui {
         choices.add_css_class("menu");
         let scroll = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
+            .vscrollbar_policy(gtk::PolicyType::External)
             .propagate_natural_height(true)
             .propagate_natural_width(true)
             .max_content_height(540)
