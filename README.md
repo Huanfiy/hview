@@ -48,6 +48,7 @@ hview --new-window a.jpg   # 独立窗口 / 进程
 `I` 展开时才读取 PNG / APNG 图像数据前的 `prompt` 和 `workflow` 文本块。不执行工作流，不将生成参数写入缓存。
 
 - 优先解析 `prompt` 执行图，由 `workflow` 的节点、连线和控件值补全缺失项；已知值（包括空负向提示词）不会被覆盖。支持常规 `SaveImage`、`KSampler` / `KSamplerAdvanced` 及上游模型和文本节点。
+- 优先展示 Seed 和提示词。支持从 `SeedNode` 读取实际种子，沿 `PreviewAny`、`ComfySwitchNode` 的选中分支和 `StringFormat` 简单占位符还原动态文本，包括 Anima 逐行选词、派生种子和 `HuanAnimaCamera` v1 的 tags 输出。仅离线识别已知节点组合，不执行文件中的正则或数学表达式；无法完整还原时不展示半成品。
 - 正负方向不明确时，将可能的文本去重后列为「候选提示词」（最多 12 条），不保证参与了生成。提示词可单独复制，显示截断不影响复制全文。
 - 面板区分「未找到 ComfyUI 生成信息」和「已找到生成信息，暂不支持解析此工作流」。有原始记录时，展开底部「原始元数据」可分别复制嵌入的 JSON。
 
@@ -70,7 +71,7 @@ cargo fmt --check
 - 新进程打开单张图片时，主实例在 GTK 初始化期间并行解码首图；转发给已有窗口的进程不重复解码。GTK 4.14 + X11 默认使用 GL 渲染器，可通过 `GSK_RENDERER` 显式指定其他渲染器。
 - `~/.hview/cache/`：驱动缓存与 GStreamer 注册表。设置 `HVIEW_HOME` 可隔离检查；用 `--new-window` 避免复用别的进程。图片和视频封面可只读复用 `${HFILE_HOME:-~/.hfile}/cache/thumb/` 下的 320 像素基础缩略图和最大 3840 像素的分档缩略图。缓存缺失时独立工作，不向媒体目录、hfile 缓存或系统缩略图目录写入。
 - `HVIEW_TRACE=1 hview --new-window FILE`：在标准错误记录打开项后的计时。`placeholder`/`cover`/`decoded`/`startup-decoded`/`cache-hit` 代表画布收到内容。`startup-decoded` 的计时从窗口开始展示该项算起，不含之前已并行执行的解码时间；`detail` 从开始精解计，`video-frame` 是后端帧更新，`video-progress` 是播放时间戳开始推进。均非屏幕显示延迟。
-- 代码入口：`src/main.rs` 单实例及启动，`src/canvas.rs` 变换和大图局部显示，`src/media.rs` 解码、封面及 HTH1，`src/viewer.rs` 导航和调度，`src/viewer/` 交互与播放，`src/ui.rs`、`assets/style.css` 控件和主题，`src/metadata.rs`、`src/metadata/workflow.rs` 生成参数解析。
+- 代码入口：`src/main.rs` 单实例及启动，`src/canvas.rs` 变换和大图局部显示，`src/media.rs` 解码、封面及 HTH1，`src/viewer.rs` 导航和调度，`src/viewer/` 交互与播放，`src/ui.rs`、`assets/style.css` 控件和主题，`src/metadata.rs`、`src/metadata/` 生成参数解析。
 
 ## 许可证
 

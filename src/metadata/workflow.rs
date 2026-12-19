@@ -39,7 +39,10 @@ fn widgets(kind: &str, values: &Value) -> Map<String, Value> {
         "CheckpointLoader" => &["config_name", "ckpt_name"],
         "UNETLoader" => &["unet_name"],
         "CLIPTextEncode" => &["text"],
-        "PrimitiveNode" | "PrimitiveString" | "PrimitiveStringMultiline" => &["value"],
+        "SeedNode" => &["seed"],
+        "PrimitiveNode" | "PrimitiveInt" | "PrimitiveString" | "PrimitiveStringMultiline" => {
+            &["value"]
+        }
         "CLIPTextEncodeSDXL" => &[
             "width",
             "height",

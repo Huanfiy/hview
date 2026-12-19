@@ -1,4 +1,5 @@
-//! Read only PNG text chunks before IDAT. Never execute a workflow or evaluate a prompt.
+//! Read only PNG text chunks before IDAT. Never run workflow code.
+mod text;
 mod workflow;
 use serde_json::Value;
 use std::{
@@ -67,28 +68,13 @@ fn upstream<'a>(graph: &'a Value, start: &str, find: Find<'_>) -> Option<&'a Val
     }
     None
 }
-// Only report polarity if a named chain leads from the sampler to one text.
-// A general upstream search can cross to the opposite port of a dual conditioner.
-fn text<'a>(graph: &'a Value, mut port: &'a Value, role: &str) -> Option<String> {
-    let mut seen = HashSet::new();
-    while let Some(id) = link(port) {
-        if !seen.insert(id) {
-            return None;
-        }
-        let inputs = graph[id]["inputs"].as_object()?;
-        if graph[id]["class_type"] == "ConditioningZeroOut" {
-            return Some(String::new());
-        }
-        let mut sources = [role, "conditioning", "text", "prompt", "string", "value"]
-            .into_iter()
-            .filter_map(|name| inputs.get(name))
-            .filter(|v| v.is_string() || link(v).is_some());
-        port = sources.next()?;
-        if sources.next().is_some() {
-            return None;
-        }
+
+fn parameter<'a>(graph: &'a Value, port: &'a Value) -> Option<&'a Value> {
+    let id = link(port)?;
+    if graph[id]["class_type"] == "SeedNode" {
+        return (port.get(1)? == 0).then_some(&graph[id]["inputs"]["seed"]);
     }
-    port.as_str().map(str::to_owned)
+    upstream(graph, id, Find::Field("value"))
 }
 
 fn prompt_node(kind: &str) -> bool {
@@ -181,9 +167,7 @@ impl Metadata {
             ("降噪", "denoise"),
         ] {
             let v = &i[key];
-            let v = link(v)
-                .and_then(|id| upstream(g, id, Find::Field("value")))
-                .unwrap_or(v);
+            let v = parameter(g, v).unwrap_or(v);
             if v.is_string() || v.is_number() {
                 self.fields.push((
                     label,
@@ -193,8 +177,8 @@ impl Metadata {
                 ));
             }
         }
-        self.positive = text(g, &i["positive"], "positive");
-        self.negative = text(g, &i["negative"], "negative");
+        self.positive = text::resolve(g, &i["positive"], "positive");
+        self.negative = text::resolve(g, &i["negative"], "negative");
     }
 
     fn from_raw(raw: Vec<(String, String)>) -> Self {

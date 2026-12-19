@@ -236,22 +236,20 @@ fn populate(body: &gtk::Box, data: metadata::Metadata) {
             },
         );
     }
-    for (key, value) in data.fields {
-        let row = gtk::Box::new(Horizontal, 10);
-        let l = gtk::Label::new(Some(key));
-        l.set_width_chars(7);
-        l.set_xalign(0.);
-        l.add_css_class("param-key");
-        row.append(&l);
-        let value = paragraph(&value);
-        value.add_css_class("param-value");
-        row.append(&value);
-        body.append(&row);
+    // Keep the per-image inputs above the fold when stepping through a batch.
+    for (_, seed) in data.fields.iter().filter(|(key, _)| *key == "Seed") {
+        parameter_row(body, "Seed", seed);
+    }
+    if data.positive.is_none() && data.negative.is_some() {
+        notice(body, "未能解析正向提示词");
     }
     for (name, prompt) in [("正向提示词", data.positive), ("负向提示词", data.negative)] {
         if let Some(text) = prompt {
             prompt_row(body, name, text);
         }
+    }
+    for (key, value) in data.fields.iter().filter(|(key, _)| *key != "Seed") {
+        parameter_row(body, key, value);
     }
     if !data.candidates.is_empty() {
         body.append(&gtk::Separator::new(Horizontal));
@@ -275,6 +273,18 @@ fn populate(body: &gtk::Box, data: metadata::Metadata) {
     }
     raw.set_child(Some(&buttons));
     body.append(&raw);
+}
+fn parameter_row(body: &gtk::Box, key: &str, value: &str) {
+    let row = gtk::Box::new(Horizontal, 10);
+    let l = gtk::Label::new(Some(key));
+    l.set_width_chars(7);
+    l.set_xalign(0.);
+    l.add_css_class("param-key");
+    row.append(&l);
+    let value = paragraph(value);
+    value.add_css_class("param-value");
+    row.append(&value);
+    body.append(&row);
 }
 fn prompt_row(body: &gtk::Box, name: &str, text: String) {
     let line = gtk::Box::new(Horizontal, 8);
