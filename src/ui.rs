@@ -41,6 +41,7 @@ pub struct Ui {
     pub repeat: gtk::Button,
     pub peek: gtk::Picture,
     pub menu: gtk::Popover,
+    pub external: gtk::Box,
     pub actions: Vec<(gtk::Button, &'static str)>,
 }
 // Keep the hit area allocated while its contents are transparent. Showing a
@@ -94,6 +95,21 @@ fn scale(end: f64, width: i32) -> gtk::Scale {
     s
 }
 impl Ui {
+    pub fn menu_button(name: &str, key: &str) -> gtk::Button {
+        let b = gtk::Button::new();
+        b.set_focusable(false);
+        b.set_tooltip_text(Some(name));
+        let row = gtk::Box::new(Horizontal, 30);
+        let caption = gtk::Label::new(Some(name));
+        caption.set_hexpand(true);
+        caption.set_xalign(0.);
+        row.append(&caption);
+        let hint = label("muted");
+        hint.set_label(key);
+        row.append(&hint);
+        b.set_child(Some(&row));
+        b
+    }
     pub fn new() -> Self {
         let canvas = Canvas::new();
         let root = gtk::Overlay::new();
@@ -355,6 +371,8 @@ impl Ui {
             choices.append(option);
         }
         choices.append(&gtk::Separator::new(Horizontal));
+        let external = gtk::Box::new(Vertical, 1);
+        external.set_visible(false);
         for (action, name, key) in [
             ("open", "打开…", "Ctrl+O"),
             ("folder", "所在目录", "Ctrl+E"),
@@ -377,16 +395,12 @@ impl Ui {
             if action == "help" {
                 choices.append(&gtk::Separator::new(Horizontal));
             }
-            let b = button(Some(&choices), action, ":", name);
-            let row = gtk::Box::new(Horizontal, 30);
-            let caption = gtk::Label::new(Some(name));
-            caption.set_hexpand(true);
-            caption.set_xalign(0.);
-            row.append(&caption);
-            let hint = label("muted");
-            hint.set_label(key);
-            row.append(&hint);
-            b.set_child(Some(&row));
+            let b = Self::menu_button(name, key);
+            choices.append(&b);
+            actions.push((b, action));
+            if action == "folder" {
+                choices.append(&external);
+            }
         }
         Self {
             root,
@@ -422,6 +436,7 @@ impl Ui {
             repeat,
             peek,
             menu,
+            external,
             actions,
         }
     }

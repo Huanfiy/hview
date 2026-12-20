@@ -5,7 +5,8 @@ impl Viewer {
     pub fn menu_close(&self) {
         self.ui.menu.popdown();
     }
-    fn menu(&self, x: f64, y: f64) {
+    fn menu(self: &Rc<Self>, x: f64, y: f64) {
+        self.populate_actions();
         self.ui
             .menu
             .set_pointing_to(Some(&gdk::Rectangle::new(x as i32, y as i32, 1, 1)));
@@ -366,7 +367,7 @@ impl Viewer {
             Key::_1 | Key::KP_1 => "actual",
             Key::plus | Key::equal | Key::KP_Add => "in",
             Key::minus | Key::KP_Subtract => "out",
-            _ => return glib::Propagation::Proceed,
+            _ => return self.external_key(key, mods),
         };
         self.action(action);
         glib::Propagation::Stop
@@ -395,8 +396,11 @@ impl Viewer {
         });
         let weak = Rc::downgrade(self);
         keys.connect_key_released(move |_, key, _, _| {
-            if key.to_lower() == Key::d {
-                if let Some(v) = weak.upgrade() {
+            if let Some(v) = weak.upgrade() {
+                if v.external_down.get() == Some(key.to_lower()) {
+                    v.external_down.set(None);
+                }
+                if key.to_lower() == Key::d {
                     v.ui.canvas.hold(false);
                 }
             }
@@ -405,6 +409,7 @@ impl Viewer {
         w.connect_is_active_notify(move |w| {
             if !w.is_active() {
                 if let Some(v) = weak.upgrade() {
+                    v.external_down.set(None);
                     v.ui.canvas.hold(false);
                 }
             }

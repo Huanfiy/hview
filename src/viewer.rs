@@ -18,6 +18,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+mod actions;
 mod controls;
 mod features;
 mod help;
@@ -169,6 +170,8 @@ impl Cache {
 pub struct Viewer {
     window: glib::WeakRef<gtk::ApplicationWindow>,
     ui: Ui,
+    external: Vec<Rc<actions::Action>>,
+    external_down: Cell<Option<gdk::Key>>,
     help: std::cell::OnceCell<help::Help>,
     cfg: RefCell<Config>,
     first: Cell<Option<(PathBuf, DecodeTask)>>,
@@ -224,6 +227,8 @@ impl Viewer {
         let v = Rc::new(Self {
             window: w.downgrade(),
             help: Default::default(),
+            external: actions::discover(),
+            external_down: Cell::default(),
             ui,
             cfg: RefCell::new(cfg),
             first: Cell::new(first),
@@ -401,6 +406,9 @@ impl Viewer {
         self.show();
     }
     fn show(self: &Rc<Self>) {
+        if self.ui.menu.is_visible() {
+            self.menu_close();
+        }
         self.start.set(Instant::now());
         let id = self.epoch.fetch_add(1, Ordering::Relaxed) + 1;
         self.stop();

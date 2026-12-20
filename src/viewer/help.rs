@@ -144,6 +144,10 @@ impl Help {
                 ("快捷键帮助", "F1|?"),
             ],
         );
+        let shortcuts: Vec<_> = v.external.iter().filter_map(|a| a.help()).collect();
+        if !shortcuts.is_empty() {
+            group(&right, "外部动作", &shortcuts);
+        }
         let scroll = gtk::ScrolledWindow::builder()
             .hscrollbar_policy(gtk::PolicyType::Never)
             .vscrollbar_policy(gtk::PolicyType::External)
