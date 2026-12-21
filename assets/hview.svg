@@ -1,24 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" fill="none">
+  <title>hview</title>
   <defs>
-    <linearGradient id="glass" x2=".8" y2="1">
-      <stop stop-color="#fbfdff"/><stop offset="1" stop-color="#cee5ff"/>
+    <linearGradient id="hv-bg" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2a273e"/>
+      <stop offset="50%" stop-color="#1a1828"/>
+      <stop offset="100%" stop-color="#11101b"/>
     </linearGradient>
-    <linearGradient id="sky" x2=".25" y2="1">
-      <stop stop-color="#2354d9"/><stop offset=".72" stop-color="#65bcff"/><stop offset="1" stop-color="#b5ebff"/>
+    <radialGradient id="hv-ambient-v" cx="46%" cy="46%" r="56%">
+      <stop offset="0%" stop-color="#b297f2" stop-opacity="0.40"/>
+      <stop offset="54%" stop-color="#7c3aed" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#4c1d95" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hv-ambient-c" cx="76%" cy="78%" r="42%">
+      <stop offset="0%" stop-color="#4fc4cf" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#4fc4cf" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hv-rim" x1="64" y1="8" x2="64" y2="120" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="42%" stop-color="#c4b5fd" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#4fc4cf" stop-opacity="0.26"/>
     </linearGradient>
-    <linearGradient id="ridge" x2="1" y2=".6">
-      <stop stop-color="#438bfc"/><stop offset="1" stop-color="#1949c9"/>
+    <linearGradient id="hv-lens-ring" x1="30" y1="30" x2="98" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f3e8ff"/>
+      <stop offset="32%" stop-color="#b297f2"/>
+      <stop offset="66%" stop-color="#6d28d9"/>
+      <stop offset="100%" stop-color="#4fc4cf"/>
     </linearGradient>
-    <clipPath id="frame"><rect x="22" y="29" width="84" height="70" rx="15"/></clipPath>
+    <linearGradient id="hv-lens-body" x1="36" y1="34" x2="94" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#352463"/>
+      <stop offset="52%" stop-color="#1e173b"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <radialGradient id="hv-lens-coat1" cx="32%" cy="28%" r="58%">
+      <stop offset="0%" stop-color="#d8b4fe" stop-opacity="0.74"/>
+      <stop offset="44%" stop-color="#8b5cf6" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#8b5cf6" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="hv-lens-coat2" cx="76%" cy="76%" r="52%">
+      <stop offset="0%" stop-color="#5eead4" stop-opacity="0.68"/>
+      <stop offset="48%" stop-color="#38bdf8" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hv-play-crystal" x1="56" y1="48" x2="80" y2="78" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f3e8ff"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <linearGradient id="hv-play-facet" x1="56" y1="64" x2="82" y2="76" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#c4b5fd" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.34"/>
+    </linearGradient>
+    <linearGradient id="hv-bracket" x1="24" y1="24" x2="104" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ede9fe" stop-opacity="0.76"/>
+      <stop offset="100%" stop-color="#67e8f9" stop-opacity="0.62"/>
+    </linearGradient>
+    <filter id="hv-plate-shadow" x="-15%" y="-15%" width="130%" height="135%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000000" flood-opacity="0.36"/>
+    </filter>
+    <filter id="hv-lens-shadow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#05030d" flood-opacity="0.65"/>
+    </filter>
+    <filter id="hv-play-shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#13092b" flood-opacity="0.58"/>
+    </filter>
+    <clipPath id="hv-squircle-clip"><path d="M 42.72 8.00 L 85.28 8.00 C 112.38 8.00, 120.00 15.62, 120.00 42.72 L 120.00 85.28 C 120.00 112.38, 112.38 120.00, 85.28 120.00 L 42.72 120.00 C 15.62 120.00, 8.00 112.38, 8.00 85.28 L 8.00 42.72 C 8.00 15.62, 15.62 8.00, 42.72 8.00 Z"/></clipPath>
+    <clipPath id="hv-lens-clip"><circle cx="64" cy="64" r="28.5"/></clipPath>
+    <clipPath id="hv-play-clip">
+      <path d="M56.5 52.0 C56.5 49.4 59.3 47.8 61.5 49.1 L79.6 60.1 C81.7 61.4 81.7 64.6 79.6 65.9 L61.5 76.9 C59.3 78.2 56.5 76.6 56.5 74.0 Z"/>
+    </clipPath>
   </defs>
-  <rect x="10" y="10" width="108" height="108" rx="28" fill="url(#glass)" stroke="#bfdbfe" stroke-width="2"/>
-  <g clip-path="url(#frame)">
-    <path fill="url(#sky)" d="M22 29h84v70H22z"/>
-    <circle cx="80" cy="49" r="10" fill="#fff4c1"/>
-    <path fill="#cdedff" d="M20 79l21-23q5-6 11 0l29 29v17H20z"/>
-    <path fill="url(#ridge)" d="M20 89l21-18q5-5 11 0l12 10 23-20q6-5 12 1l14 14v26H20z"/>
+
+  <path d="M 42.72 8.00 L 85.28 8.00 C 112.38 8.00, 120.00 15.62, 120.00 42.72 L 120.00 85.28 C 120.00 112.38, 112.38 120.00, 85.28 120.00 L 42.72 120.00 C 15.62 120.00, 8.00 112.38, 8.00 85.28 L 8.00 42.72 C 8.00 15.62, 15.62 8.00, 42.72 8.00 Z" fill="url(#hv-bg)" filter="url(#hv-plate-shadow)"/>
+  <g clip-path="url(#hv-squircle-clip)">
+    <rect x="8" y="8" width="112" height="112" fill="url(#hv-ambient-v)"/>
+    <rect x="8" y="8" width="112" height="112" fill="url(#hv-ambient-c)"/>
   </g>
-  <rect x="22" y="29" width="84" height="70" rx="15" fill="none" stroke="white" stroke-width="2.5"/>
-  <circle cx="92" cy="89" r="18" fill="#163fae" stroke="white" stroke-width="3"/>
-  <path fill="white" d="M87 81.5q0-2 2-1l12 7.5q1.5 1 0 2l-12 7.5q-2 1-2-1z"/>
+  <path d="M 43.18 9.20 L 84.82 9.20 C 111.35 9.20, 118.80 16.65, 118.80 43.18 L 118.80 84.82 C 118.80 111.35, 111.35 118.80, 84.82 118.80 L 43.18 118.80 C 16.65 118.80, 9.20 111.35, 9.20 84.82 L 9.20 43.18 C 9.20 16.65, 16.65 9.20, 43.18 9.20 Z" stroke="url(#hv-rim)" stroke-width="1.5"/>
+
+  <g stroke="url(#hv-bracket)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 40 V31.5 C25 27.9 27.9 25 31.5 25 H40"/>
+    <path d="M88 25 H96.5 C100.1 25 103 27.9 103 31.5 V40"/>
+    <path d="M25 88 V96.5 C25 100.1 27.9 103 31.5 103 H40"/>
+    <path d="M88 103 H96.5 C100.1 103 103 100.1 103 96.5 V88"/>
+  </g>
+
+  <g filter="url(#hv-lens-shadow)">
+    <circle cx="64" cy="64" r="33" fill="#181529" stroke="url(#hv-lens-ring)" stroke-width="3.2"/>
+    <circle cx="64" cy="64" r="28.5" fill="url(#hv-lens-body)"/>
+    <g clip-path="url(#hv-lens-clip)">
+      <circle cx="64" cy="64" r="28.5" fill="url(#hv-lens-coat1)"/>
+      <circle cx="64" cy="64" r="28.5" fill="url(#hv-lens-coat2)"/>
+      <path d="M64 34 L94 34 L94 94 L64 94 Z" fill="#ffffff" fill-opacity="0.045"/>
+      <path d="M42.5 52 C45.8 40.5, 56 35.5, 68.5 37.5 C58 40.5, 49 46, 44.8 56 Z" fill="#ffffff" fill-opacity="0.34"/>
+      <circle cx="48" cy="46" r="2.2" fill="#ffffff" fill-opacity="0.58"/>
+    </g>
+    <circle cx="64" cy="64" r="28" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/>
+  </g>
+
+  <g filter="url(#hv-play-shadow)">
+    <path d="M56.5 52.0 C56.5 49.4 59.3 47.8 61.5 49.1 L79.6 60.1 C81.7 61.4 81.7 64.6 79.6 65.9 L61.5 76.9 C59.3 78.2 56.5 76.6 56.5 74.0 Z" fill="url(#hv-play-crystal)"/>
+    <g clip-path="url(#hv-play-clip)">
+      <path d="M56 78 L82 63 L82 80 Z" fill="url(#hv-play-facet)"/>
+    </g>
+  </g>
 </svg>
