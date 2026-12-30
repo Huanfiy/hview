@@ -2,6 +2,8 @@
 
 hview 是一款用 Rust 和 GTK4 编写的 Linux 本地图片、动图与视频查看器。支持混合翻阅、A/B 对比、视频原帧复制和 ComfyUI 生成参数查看。可独立使用，也可只读复用 [hfile](https://github.com/Huanfiy/hfile) 的缩略图。默认复用窗口，退出后不驻留，不建立媒体索引或浏览历史。
 
+https://github.com/user-attachments/assets/d50e7518-e6a6-4a42-89e9-dd7eb9070f56
+
 ## 使用
 
 ```bash
